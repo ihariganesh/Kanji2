@@ -1,0 +1,8 @@
+{
+  "name": "JLPT N3 Somatome Kanji Flashcards",
+  "description": "An interactive, beautiful flashcard study tool for JLPT N3 Somatome Kanji and vocabulary lists, with Firebase sync for known and difficult cards.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

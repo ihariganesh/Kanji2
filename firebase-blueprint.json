@@ -1,0 +1,36 @@
+{
+  "entities": {
+    "kanjiState": {
+      "title": "KanjiState",
+      "description": "Represents the user's study state for a particular kanji (known or difficult).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The unique Firebase Authentication UID of the user who owns this card state."
+        },
+        "kanji": {
+          "type": "string",
+          "description": "The single kanji character."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["known", "difficult", "none"],
+          "description": "The learning status of this Kanji."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The ISO timestamp representing when this status was last updated."
+        }
+      },
+      "required": ["userId", "kanji", "status", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/kanjiStates/{kanji}": {
+      "schema": "kanjiState",
+      "description": "Subcollection under each user containing states for individual Kanji characters."
+    }
+  }
+}

@@ -1,0 +1,46 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global safety net (catch-all default deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Standard security helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidKanjiState(data) {
+      return data.userId is string 
+          && data.userId.size() <= 128
+          && data.kanji is string
+          && data.kanji.size() <= 10
+          && data.status is string
+          && (data.status == 'known' || data.status == 'difficult' || data.status == 'none')
+          && data.updatedAt is timestamp;
+    }
+
+    // Rules for individual users
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+
+      // Subcollection for storing known/difficult kanji tracking
+      match /kanjiStates/{kanji} {
+        allow read: if isOwner(userId);
+        
+        allow create, update: if isOwner(userId)
+          && isValidKanjiState(request.resource.data)
+          && request.resource.data.userId == userId
+          && request.resource.data.kanji == kanji
+          && request.resource.data.updatedAt == request.time;
+          
+        allow delete: if isOwner(userId);
+      }
+    }
+  }
+}
