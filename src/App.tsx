@@ -137,22 +137,7 @@ export default function App() {
       result = result.filter((c) => c.week === currentWeek);
     }
 
-    // 2. Apply Search Filter
-    if (searchQuery.trim() !== '') {
-      const query = searchQuery.toLowerCase().trim();
-      result = result.filter((c) => {
-        const matchesKanji = c.kanji.includes(query);
-        const matchesWords = c.words.some(
-          (w) =>
-            w.kanji.toLowerCase().includes(query) ||
-            w.furigana.toLowerCase().includes(query) ||
-            w.meaning.toLowerCase().includes(query)
-        );
-        return matchesKanji || matchesWords;
-      });
-    }
-
-    // 3. Apply Study Mode filter if configured
+    // 2. Apply Study Mode filter if configured
     if (studyMode === 'study') {
       if (studyFilter === 'difficult') {
         result = result.filter((c) => statuses[c.kanji] === 'difficult');
@@ -162,7 +147,7 @@ export default function App() {
     }
 
     return result;
-  }, [currentWeek, searchQuery, studyMode, studyFilter, statuses]);
+  }, [currentWeek, studyMode, studyFilter, statuses]);
 
   // Synchronize base index and active list
   useEffect(() => {
@@ -342,6 +327,38 @@ export default function App() {
 
     setPendingJump(kanjiChar);
   };
+
+  const searchResults = useMemo(() => {
+    if (!searchQuery.trim()) return [];
+    const query = searchQuery.toLowerCase().trim();
+    const results: Array<{ kanji: string; wordInfo: string; matchType: string; cardWeek: number }> = [];
+    
+    KANJI_DATASET.forEach(c => {
+      if (!c || !c.kanji) return;
+      
+      // Direct kanji match
+      if (c.kanji.includes(query)) {
+        results.push({ kanji: c.kanji, wordInfo: 'Main Kanji', matchType: c.kanji, cardWeek: c.week });
+        return;
+      }
+      
+      // Match inside words
+      for (const w of c.words) {
+        if (w.kanji.toLowerCase().includes(query)) {
+          results.push({ kanji: c.kanji, wordInfo: `${w.kanji} (${w.meaning})`, matchType: w.kanji, cardWeek: c.week });
+          break;
+        } else if (w.furigana.toLowerCase().includes(query)) {
+          results.push({ kanji: c.kanji, wordInfo: `${w.kanji} - ${w.furigana}`, matchType: w.furigana, cardWeek: c.week });
+          break;
+        } else if (w.meaning.toLowerCase().includes(query)) {
+          results.push({ kanji: c.kanji, wordInfo: `${w.kanji} - ${w.meaning}`, matchType: w.meaning, cardWeek: c.week });
+          break;
+        }
+      }
+    });
+
+    return results.slice(0, 15);
+  }, [searchQuery]);
 
   // Standalone HTML Offline Bundle Generator
   const handleExportHTML = () => {
@@ -603,7 +620,7 @@ export default function App() {
                 <span className="text-xs font-normal text-[#8c8979] italic hidden sm:inline">JLPT N3 Mastery</span>
               </h1>
               <p className="text-[10px] uppercase font-serif font-bold tracking-widest text-[#8c8979]">
-                Somatome Japanese Engine
+                JLPT N3
               </p>
             </div>
           </div>
@@ -709,6 +726,35 @@ export default function App() {
                 >
                   <X className="w-4 h-4" />
                 </button>
+              )}
+              {searchQuery.trim() !== '' && (
+                <div className="absolute top-12 left-0 right-0 w-full max-h-64 overflow-y-auto bg-white dark:bg-[#252520] border border-[#e5e2d1] dark:border-[#3a3932] rounded-2xl shadow-xl z-50 p-2 space-y-1 scrollbar-thin">
+                  {searchResults.length > 0 ? (
+                    searchResults.map((res, i) => (
+                      <button
+                        key={`${res.kanji}-${i}`}
+                        onClick={() => jumpToKanji(res.kanji)}
+                        className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#f0eee0] dark:hover:bg-[#34332d] flex items-center justify-between transition-colors"
+                      >
+                        <div className="flex flex-col">
+                          <span className="text-sm font-semibold text-[#3d3d33] dark:text-[#eae7d9]">
+                            {res.kanji}
+                          </span>
+                          <span className="text-[10px] text-[#8c8979]">
+                            {res.wordInfo}
+                          </span>
+                        </div>
+                        <span className="text-[10px] font-mono bg-[#5a5a40]/10 text-[#5a5a40] dark:bg-[#eae7d9]/10 dark:text-[#c4c2b2] px-2 py-0.5 rounded">
+                          W{res.cardWeek}
+                        </span>
+                      </button>
+                    ))
+                  ) : (
+                    <div className="px-3 py-4 text-center text-xs text-[#8c8979]">
+                      No results found
+                    </div>
+                  )}
+                </div>
               )}
             </div>
           </div>
@@ -1066,6 +1112,7 @@ export default function App() {
                 onPrev={handlePrev}
                 status={statuses[activeDeck[currentIndex].kanji] || 'none'}
                 onMarkStatus={(status) => handleMarkStatus(activeDeck[currentIndex].kanji, status)}
+                onJumpToKanji={jumpToKanji}
               />
             </div>
           ) : (

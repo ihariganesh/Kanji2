@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { KanjiCard, ProgressiveStep } from '../types';
+import { SIMILAR_KANJI_MAP } from '../simData';
 
 interface KanjiCardProps {
   card: KanjiCard;
@@ -11,6 +12,7 @@ interface KanjiCardProps {
   onPrev: () => void;
   status: 'known' | 'difficult' | 'none';
   onMarkStatus: (status: 'known' | 'difficult' | 'none') => void;
+  onJumpToKanji?: (kanji: string) => void;
 }
 
 export const KanjiCardComponent: React.FC<KanjiCardProps> = ({
@@ -23,6 +25,7 @@ export const KanjiCardComponent: React.FC<KanjiCardProps> = ({
   onPrev,
   status,
   onMarkStatus,
+  onJumpToKanji,
 }) => {
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [touchEnd, setTouchEnd] = useState<number | null>(null);
@@ -98,6 +101,28 @@ export const KanjiCardComponent: React.FC<KanjiCardProps> = ({
               <p className="mt-4 text-[10px] tracking-[0.2em] text-[#8c8979] uppercase select-none font-serif font-bold">
                 Core Kanji Character
               </p>
+              
+              {SIMILAR_KANJI_MAP[card.kanji] && SIMILAR_KANJI_MAP[card.kanji].length > 0 && (
+                <div className="mt-6 flex flex-col items-center no-flip" onClick={(e) => e.stopPropagation()}>
+                  <span className="text-[9px] uppercase tracking-widest text-[#a3a08d] dark:text-[#5c5b52] font-semibold mb-2">
+                    Visually Similar
+                  </span>
+                  <div className="flex flex-wrap items-center justify-center gap-1.5 max-w-[200px]">
+                    {SIMILAR_KANJI_MAP[card.kanji].slice(0, 5).map(sk => (
+                      <button
+                        key={sk}
+                        onClick={() => onJumpToKanji && onJumpToKanji(sk)}
+                        className="w-8 h-8 rounded border border-[#e5e2d1] dark:border-[#403f38] text-sm font-serif hover:bg-[#f0eee0] dark:hover:bg-[#34332d] shadow-sm transform active:scale-95 transition-all text-[#3d3d33] dark:text-[#eae7d9]"
+                      >
+                        {sk}
+                      </button>
+                    ))}
+                    {SIMILAR_KANJI_MAP[card.kanji].length > 5 && (
+                      <span className="text-[10px] text-[#a3a08d] ml-1">+{SIMILAR_KANJI_MAP[card.kanji].length - 5}</span>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Flip action prompt */}
